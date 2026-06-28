@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rocket League - Browser Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#07090f;font-family:'Segoe UI',system-ui,sans-serif;color:#e0e0e0;user-select:none}
+canvas{display:block}
+#menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#07090f 0%,#0d1525 40%,#111a2e 100%)}
+#menu::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(0,102,255,.08) 0%,transparent 60%),radial-gradient(ellipse at 70% 80%,rgba(255,102,0,.06) 0%,transparent 60%);pointer-events:none}
+.menu-box{position:relative;z-index:1;width:min(440px,90vw);padding:40px 36px;border-radius:16px;background:rgba(12,16,28,.85);border:1px solid rgba(255,255,255,.06);backdrop-filter:blur(12px)}
+.menu-title{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(24px,5vw,36px);text-align:center;background:linear-gradient(135deg,#0088ff,#00ccff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;margin-bottom:4px}
+.menu-subtitle{text-align:center;font-size:12px;color:#667;letter-spacing:4px;text-transform:uppercase;margin-bottom:28px}
+.menu-section{margin-bottom:20px}
+.menu-label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#556;margin-bottom:8px}
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.slider-row span{width:70px;font-size:12px;color:#889}
+.slider-row input[type=range]{flex:1;accent-color:#0088ff;height:4px;cursor:pointer}
+.diff-btns{display:flex;gap:6px}
+.diff-btn{flex:1;padding:8px 0;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:transparent;color:#889;font-size:13px;cursor:pointer;transition:all .2s}
+.diff-btn:hover{border-color:rgba(0,136,255,.4);color:#aab}
+.diff-btn.active{background:rgba(0,136,255,.15);border-color:#0088ff;color:#0099ff;font-weight:700}
+.menu-btn{display:block;width:100%;padding:13px 0;margin-bottom:10px;border:none;border-radius:10px;font-size:15px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s}
+.btn-play{background:linear-gradient(135deg,#0066dd,#0099ff);color:#fff}
+.btn-play:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,102,255,.3)}
+.btn-training{background:rgba(255,255,255,.06);color:#bbc;border:1px solid rgba(255,255,255,.1)}
+.btn-training:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+.btn-help{background:transparent;color:#667;font-size:13px;padding:10px 0;border:none;cursor:pointer;width:100%;text-decoration:underline;text-underline-offset:3px}
+.btn-help:hover{color:#99a}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.toggle-row span{font-size:13px;color:#99a}
+.toggle-switch{position:relative;width:42px;height:22px;cursor:pointer}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:rgba(255,255,255,.1);border-radius:11px;transition:background .25s}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:#778;border-radius:50%;transition:transform .25s,background .25s}
+.toggle-switch input:checked+.toggle-slider{background:rgba(0,136,255,.35)}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(20px);background:#0099ff}
+#howToPlay{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+.htp-box{width:min(500px,90vw);max-height:80vh;overflow-y:auto;padding:32px;border-radius:14px;background:#0e1320;border:1px solid rgba(255,255,255,.08)}
+.htp-box h2{font-family:'Orbitron',sans-serif;font-size:18px;color:#0099ff;margin-bottom:16px}
+.htp-box h3{font-size:13px;color:#ff8800;margin:14px 0 6px;letter-spacing:1px;text-transform:uppercase}
+.htp-box p,.htp-box li{font-size:13px;line-height:1.7;color:#99a}
+.htp-box ul{padding-left:18px}
+.htp-box kbd{display:inline-block;padding:1px 7px;border-radius:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-family:monospace;font-size:12px;color:#ccd}
+.htp-close{display:block;width:100%;padding:11px;margin-top:18px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:transparent;color:#889;font-size:13px;cursor:pointer}
+.htp-close:hover{background:rgba(255,255,255,.05);color:#bbc}
+#gameUI{position:fixed;inset:0;z-index:50;pointer-events:none;display:none}
+.ui-top{display:flex;justify-content:center;align-items:center;gap:20px;padding:14px 20px}
+.ui-timer{font-family:'Orbitron',sans-serif;font-size:18px;color:#aab;min-width:80px;text-align:center}
+.ui-score{display:flex;align-items:center;gap:14px;font-family:'Orbitron',sans-serif;font-size:28px;font-weight:900}
+.ui-score .blue{color:#0088ff}
+.ui-score .dash{color:#334;font-size:20px}
+.ui-score .orange{color:#ff7700}
+.ui-bottom{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+.boost-bar-outer{width:220px;height:10px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.06)}
+.boost-bar-inner{height:100%;border-radius:5px;background:linear-gradient(90deg,#ff6600,#ffaa00);transition:width .1s}
+.boost-label{font-size:10px;letter-spacing:2px;color:#556;text-transform:uppercase}
+.ui-difficulty{position:absolute;bottom:20px;left:20px;font-size:11px;color:#445;letter-spacing:1px}
+#goalText{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);z-index:60;font-family:'Orbitron',sans-serif;font-size:clamp(48px,10vw,80px);font-weight:900;pointer-events:none;text-shadow:0 0 40px currentColor,0 0 80px currentColor;opacity:0}
+#goalText.show{animation:goalPop .8s ease-out forwards}
+@keyframes goalPop{0%{transform:translate(-50%,-50%) scale(0);opacity:0}20%{transform:translate(-50%,-50%) scale(1.2);opacity:1}60%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+#pauseMenu{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(6px)}
+.pause-box{width:min(360px,85vw);padding:36px;border-radius:14px;background:#0e1320;border:1px solid rgba(255,255,255,.08);text-align:center}
+.pause-box h2{font-family:'Orbitron',sans-serif;font-size:22px;color:#ccd;margin-bottom:24px;letter-spacing:3px}
+.pause-btn{display:block;width:100%;padding:12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:transparent;color:#99a;font-size:14px;cursor:pointer;transition:all .15s}
+.pause-btn:hover{background:rgba(255,255,255,.06);color:#ccd;border-color:rgba(255,255,255,.2)}
+#matchEnd{position:fixed;inset:0;z-index:160;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);backdrop-filter:blur(6px)}
+.end-box{width:min(400px,85vw);padding:40px;border-radius:14px;background:#0e1320;border:1px solid rgba(255,255,255,.08);text-align:center}
+.end-box h2{font-family:'Orbitron',sans-serif;font-size:20px;color:#778;letter-spacing:3px;margin-bottom:12px}
+.end-score{font-family:'Orbitron',sans-serif;font-size:36px;font-weight:900;margin-bottom:8px}
+.end-result{font-size:16px;margin-bottom:24px;font-weight:700}
+.end-btn{display:block;width:100%;padding:13px;border:none;border-radius:10px;background:linear-gradient(135deg,#0066dd,#0099ff);color:#fff;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:1px}
+.end-btn:hover{box-shadow:0 4px 20px rgba(0,102,255,.3)}
+#replayIndicator{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:55;display:none;font-family:'Orbitron',sans-serif;font-size:12px;color:#ff8800;letter-spacing:3px;padding:4px 16px;border:1px solid rgba(255,136,0,.3);border-radius:4px;background:rgba(255,136,0,.08)}
+#skipReplay{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);z-index:56;display:none;padding:10px 28px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(14,19,32,.85);color:#ccd;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:1px;pointer-events:all;backdrop-filter:blur(4px);transition:background .15s}
+#skipReplay:hover{background:rgba(30,40,60,.9);border-color:rgba(255,255,255,.35)}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <div class="menu-box">
+    <div class="menu-title">ROCKET LEAGUE</div>
+    <div class="menu-subtitle">Browser Edition</div>
+    <div class="menu-section">
+      <div class="menu-label">Volume</div>
+      <div class="slider-row"><span>Master</span><input type="range" id="masterVol" min="0" max="100" value="70"></div>
+      <div class="slider-row"><span>Music</span><input type="range" id="musicVol" min="0" max="100" value="50"></div>
+      <div class="slider-row"><span>Effects</span><input type="range" id="sfxVol" min="0" max="100" value="80"></div>
+    </div>
+    <div class="menu-section">
+      <div class="menu-label">AI Difficulty</div>
+      <div class="diff-btns">
+        <button class="diff-btn" data-diff="easy">Easy</button>
+        <button class="diff-btn active" data-diff="medium">Medium</button>
+        <button class="diff-btn" data-diff="hard">Hard</button>
+      </div>
+    </div>
+    <div class="menu-section">
+      <div class="toggle-row">
+        <span>Goal Replay</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="replayToggle" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <button class="menu-btn btn-play" id="btnPlay">PLAY MATCH</button>
+    <button class="menu-btn btn-training" id="btnTraining">TRAINING MODE</button>
+    <button class="btn-help" id="btnHelp">How to Play</button>
+  </div>
+</div>
+
+<div id="howToPlay">
+  <div class="htp-box">
+    <h2>How to Play</h2>
+    <h3>Controls</h3>
+    <ul>
+      <li><kbd>W</kbd> Accelerate forward</li>
+      <li><kbd>S</kbd> Brake / Reverse</li>
+      <li><kbd>A</kbd> Turn left</li>
+      <li><kbd>D</kbd> Turn right</li>
+      <li><kbd>Space</kbd> Boost</li>
+      <li><kbd>Shift</kbd> Jump / Double jump</li>
+      <li><kbd>C</kbd> Toggle ball-cam / car-cam</li>
+      <li><kbd>Esc</kbd> Pause</li>
+    </ul>
+    <h3>Objective</h3>
+    <p>Hit the ball into the <strong style="color:#ff7700">orange goal</strong> on the right. Defend your <strong style="color:#0088ff">blue goal</strong> on the left.</p>
+    <h3>Boost</h3>
+    <p>Drains while boosting, slowly regenerates. Drive over glowing pads for instant refill.</p>
+    <h3>AI</h3>
+    <p>Chases the ball and aims for your goal. Higher difficulty = faster and more accurate.</p>
+    <button class="htp-close" id="htpClose">Close</button>
+  </div>
+</div>
+
+<div id="gameUI">
+  <div class="ui-top">
+    <div class="ui-timer" id="uiTimer">5:00</div>
+    <div class="ui-score">
+      <span class="blue" id="uiBlueScore">0</span>
+      <span class="dash">-</span>
+      <span class="orange" id="uiOrangeScore">0</span>
+    </div>
+  </div>
+  <div class="ui-bottom">
+    <div class="boost-bar-outer"><div class="boost-bar-inner" id="boostBar" style="width:100%"></div></div>
+    <div class="boost-label">Boost</div>
+  </div>
+  <div class="ui-difficulty" id="uiDiff">AI: MEDIUM</div>
+</div>
+<div id="goalText">GOAL</div>
+<div id="replayIndicator">REPLAY</div>
+<button id="skipReplay">Skip Replay</button>
+
+<div id="pauseMenu">
+  <div class="pause-box">
+    <h2>PAUSED</h2>
+    <button class="pause-btn" id="btnResume">Resume</button>
+    <button class="pause-btn" id="btnRestart">Restart Match</button>
+    <button class="pause-btn" id="btnQuit">Return to Menu</button>
+  </div>
+</div>
+
+<div id="matchEnd">
+  <div class="end-box">
+    <h2>MATCH OVER</h2>
+    <div class="end-score" id="endScore"></div>
+    <div class="end-result" id="endResult"></div>
+    <button class="end-btn" id="endBtn">Return to Menu</button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ==================================================================
+   SECTION 1 — CONFIGURATION CONSTANTS
+   ================================================================== */
+const CFG = {
+  fieldLength: 80, fieldWidth: 50, wallHeight: 6, ceiling: 22,
+  goalWidth: 14, goalDepth: 6, goalVisH: 5,
+  ballR: 1.2, ballGrav: -20, ballBounceG: 0.55, ballBounceW: 0.6,
+  ballRollFric: 0.9975, ballAirDrag: 0.9997, maxBallSpd: 60,
+  carColR: 2.0, carAccel: 30, carMaxSpd: 25, carBoostAccel: 50,
+  carMaxBoostSpd: 40, carTurnSpd: 2.6, carBrake: 35,
+  carGroundDrag: 0.982, carAirDrag: 0.997, carGrav: -24,
+  jumpVel: 12, dblJumpVel: 10, boostDrain: 35, boostRegen: 8,
+  matchSecs: 300,
+  ai: {
+    easy:   { spd:14, bSpd:20, acc:14, bAcc:20, turn:1.2, noise:3.0, react:0.50 },
+    medium: { spd:20, bSpd:30, acc:20, bAcc:36, turn:2.2, noise:1.0, react:0.15 },
+    hard:   { spd:24, bSpd:36, acc:26, bAcc:46, turn:3.2, noise:0.2, react:0.03 }
+  }
+};
+const HL = CFG.fieldLength / 2;
+const HW = CFG.fieldWidth / 2;
+const GW = CFG.goalWidth / 2;
+const GD = CFG.goalDepth;
+const BR = CFG.ballR;
+
+/* ==================================================================
+   SECTION 2 — PROCEDURAL AUDIO
+   ================================================================== */
+const sfx = {
+  ctx: null, masterGain: null, musGain: null, sfxGain: null,
+  playing: false, boostOsc: null, boostGainNode: null,
+  arpTid: null, bassOsc: null, bassGainNode: null,
+
+  init() {
+    if (this.ctx) return;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.masterGain = this.ctx.createGain(); this.masterGain.gain.value = 0.7;
+    this.masterGain.connect(this.ctx.destination);
+    this.musGain = this.ctx.createGain(); this.musGain.gain.value = 0.5;
+    this.musGain.connect(this.masterGain);
+    this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = 0.8;
+    this.sfxGain.connect(this.masterGain);
+  },
+  setMaster(v) { if (this.masterGain) this.masterGain.gain.value = v; },
+  setMusic(v) { if (this.musGain) this.musGain.gain.value = v; },
+  setSfx(v) { if (this.sfxGain) this.sfxGain.gain.value = v; },
+  startMusic() {
+    if (!this.ctx || this.playing) return;
+    this.playing = true;
+    const c = this.ctx;
+    this.bassOsc = c.createOscillator(); this.bassOsc.type = 'sawtooth'; this.bassOsc.frequency.value = 82.41;
+    const bf = c.createBiquadFilter(); bf.type = 'lowpass'; bf.frequency.value = 180;
+    this.bassGainNode = c.createGain(); this.bassGainNode.gain.value = 0.12;
+    this.bassOsc.connect(bf); bf.connect(this.bassGainNode); this.bassGainNode.connect(this.musGain);
+    this.bassOsc.start(); this._arp();
+  },
+  _arp() {
+    if (!this.playing) return;
+    const notes = [329.63,392,493.88,392,329.63,293.66,261.63,293.66];
+    const dur = 0.22; const c = this.ctx;
+    for (let i = 0; i < notes.length; i++) {
+      const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = notes[i];
+      const g = c.createGain(); const t = c.currentTime + i * dur;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07, t + 0.02);
+      g.gain.linearRampToValueAtTime(0, t + dur * 0.85);
+      o.connect(g); g.connect(this.musGain); o.start(t); o.stop(t + dur);
+    }
+    this.arpTid = setTimeout(() => this._arp(), notes.length * dur * 1000);
+  },
+  stopMusic() {
+    this.playing = false;
+    if (this.arpTid) { clearTimeout(this.arpTid); this.arpTid = null; }
+    try { if (this.bassOsc) this.bassOsc.stop(); } catch (e) {}
+    this.bassOsc = null; this.bassGainNode = null;
+  },
+  _noise(dur, freq, q, vol) {
+    if (!this.ctx) return;
+    const c = this.ctx; const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(this.sfxGain); src.start(c.currentTime);
+  },
+  hitBall(power) { this._noise(0.1, 700 + power * 600, 1.2, 0.15 + power * 0.2); },
+  goal() {
+    if (!this.ctx) return;
+    const c = this.ctx; const t = c.currentTime;
+    [329.63,415.3,493.88].forEach((freq, i) => {
+      const o = c.createOscillator(); o.type = 'square'; o.frequency.value = freq;
+      const g = c.createGain(); const s = t + i * 0.1;
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.12, s + 0.015);
+      g.gain.linearRampToValueAtTime(0, s + 0.28);
+      o.connect(g); g.connect(this.sfxGain); o.start(s); o.stop(s + 0.3);
+    });
+  },
+  jump() {
+    if (!this.ctx) return;
+    const c = this.ctx; const t = c.currentTime;
+    const o = c.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(320, t); o.frequency.linearRampToValueAtTime(640, t + 0.09);
+    const g = c.createGain(); g.gain.setValueAtTime(0.12, t); g.gain.linearRampToValueAtTime(0, t + 0.1);
+    o.connect(g); g.connect(this.sfxGain); o.start(t); o.stop(t + 0.1);
+  },
+  doubleJump() {
+    if (!this.ctx) return;
+    const c = this.ctx; const t = c.currentTime;
+    const o = c.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(960, t + 0.09);
+    const g = c.createGain(); g.gain.setValueAtTime(0.12, t); g.gain.linearRampToValueAtTime(0, t + 0.1);
+    o.connect(g); g.connect(this.sfxGain); o.start(t); o.stop(t + 0.1);
+  },
+  startBoost() {
+    if (!this.ctx || this.boostOsc) return;
+    const c = this.ctx;
+    this.boostOsc = c.createOscillator(); this.boostOsc.type = 'sawtooth'; this.boostOsc.frequency.value = 90;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 250;
+    this.boostGainNode = c.createGain(); this.boostGainNode.gain.value = 0.06;
+    this.boostOsc.connect(f); f.connect(this.boostGainNode); this.boostGainNode.connect(this.sfxGain);
+    this.boostOsc.start();
+  },
+  stopBoost() {
+    try { if (this.boostOsc) this.boostOsc.stop(); } catch (e) {}
+    this.boostOsc = null; this.boostGainNode = null;
+  },
+  stopAll() { this.stopMusic(); this.stopBoost(); }
+};
+
+/* ==================================================================
+   SECTION 3 — GAME STATE
+   ================================================================== */
+let state = 'menu';
+let training = false;
+let aiDiff = 'medium';
+let scoreBlue = 0;
+let scoreOrange = 0;
+let timer = CFG.matchSecs;
+let useBallCam = true;
+let goalCD = 0;
+let wasBoosting = false;
+let replayEnabled = true;
+
+const pl = {
+  x: 0, y: 0, z: 0,
+  vx: 0, vy: 0, vz: 0,
+  rot: 0, grounded: true, jumps: 0, boost: 100, boosting: false
+};
+
+/* AI state — includes new fields for unstuck logic */
+const ai = {
+  x: 0, y: 0, z: 0,
+  vx: 0, vy: 0, vz: 0,
+  rot: Math.PI, speed: 0, grounded: true, boost: 100, boosting: false,
+  tx: 0, tz: 0, reactT: 0,
+  stuckTimer: 0,      // how long the AI has been nearly stationary
+  reverseTimer: 0     // countdown while reversing to escape a corner
+};
+
+const bl = {
+  x: 0, y: BR, z: 0,
+  vx: 0, vy: 0, vz: 0,
+  spinX: 0, spinZ: 0
+};
+
+const inp = {};
+window.addEventListener('keydown', (e) => {
+  inp[e.code] = true;
+  if (e.code === 'Escape') onEsc();
+  if (e.code === 'KeyC' && state === 'playing') useBallCam = !useBallCam;
+});
+window.addEventListener('keyup', (e) => { inp[e.code] = false; });
+
+/* ==================================================================
+   SECTION 4 — THREE.JS GLOBALS
+   ================================================================== */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080c18);
+scene.fog = new THREE.Fog(0x080c18, 80, 160);
+
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.5, 200);
+const camTarget = new THREE.Vector3();
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = false;
+document.body.prepend(renderer.domElement);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+scene.add(new THREE.AmbientLight(0x404860, 0.7));
+const sun = new THREE.DirectionalLight(0xffeedd, 0.9);
+sun.position.set(15, 30, 10);
+scene.add(sun);
+
+const shadowMap = (() => {
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+  const c = cv.getContext('2d');
+  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+})();
+
+/* ==================================================================
+   SECTION 5 — MESH REFERENCES
+   ================================================================== */
+let mArena = null;
+let mPlayerCar = null;
+let mPlayerShad = null;
+let mAICar = null;
+let mAIShad = null;
+let mBall = null;
+let mBallShad = null;
+let mPads = [];
+let mParticles = [];
+
+const RBUF = 300;
+const rBuf = new Array(RBUF);
+let rWrite = 0, rCount = 0;
+let rFrames = null, rIdx = 0;
+
+/* ==================================================================
+   SECTION 6 — DISPOSE HELPER
+   ================================================================== */
+function disposeObj(o) {
+  if (!o) return;
+  if (o.parent) o.parent.remove(o);
+  o.traverse((ch) => {
+    if (ch.geometry) ch.geometry.dispose();
+    if (ch.material) {
+      if (Array.isArray(ch.material)) ch.material.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+      else { if (ch.material.map) ch.material.map.dispose(); ch.material.dispose(); }
+    }
+  });
+}
+
+/* ==================================================================
+   SECTION 7 — SCENE CLEAR
+   ================================================================== */
+function clearScene() {
+  if (mArena) { disposeObj(mArena); mArena = null; }
+  if (mPlayerCar) { disposeObj(mPlayerCar); mPlayerCar = null; }
+  if (mPlayerShad) { disposeObj(mPlayerShad); mPlayerShad = null; }
+  if (mAICar) { disposeObj(mAICar); mAICar = null; }
+  if (mAIShad) { disposeObj(mAIShad); mAIShad = null; }
+  if (mBall) { disposeObj(mBall); mBall = null; }
+  if (mBallShad) { disposeObj(mBallShad); mBallShad = null; }
+  mPads = [];
+  mParticles.forEach(p => disposeObj(p.mesh));
+  mParticles = [];
+  rFrames = null; rWrite = 0; rCount = 0;
+  sfx.stopAll(); wasBoosting = false;
+}
+
+/* ==================================================================
+   SECTION 8 — OBJECT FACTORIES
+   ================================================================== */
+function makeFieldTex() {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640;
+  const c = cv.getContext('2d');
+  for (let i = 0; i < 1024; i += 64) {
+    c.fillStyle = (i / 64) % 2 === 0 ? '#1a5c2a' : '#1e6b30';
+    c.fillRect(i, 0, 64, 640);
+  }
+  c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2;
+  c.strokeRect(1, 1, 1022, 638);
+  c.beginPath(); c.moveTo(512, 0); c.lineTo(512, 640); c.stroke();
+  c.beginPath(); c.arc(512, 320, 76, 0, Math.PI * 2); c.stroke();
+  const gxd = GD * (1024 / CFG.fieldLength);
+  const gzw = GW * (640 / CFG.fieldWidth);
+  c.strokeRect(0, 320 - gzw, gxd, gzw * 2);
+  c.strokeRect(1024 - gxd, 320 - gzw, gxd, gzw * 2);
+  return new THREE.CanvasTexture(cv);
+}
+
+function buildArena() {
+  const grp = new THREE.Group();
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(CFG.fieldLength, CFG.fieldWidth),
+    new THREE.MeshStandardMaterial({ map: makeFieldTex(), roughness: 0.9 })
+  );
+  ground.rotation.x = -Math.PI / 2; grp.add(ground);
+
+  const wm = new THREE.MeshStandardMaterial({ color: 0x2a2a38, roughness: 0.7 });
+  const wh = CFG.wallHeight;
+  const sg = new THREE.BoxGeometry(CFG.fieldLength, wh, 0.5);
+  let w = new THREE.Mesh(sg, wm); w.position.set(0, wh / 2, -HW); grp.add(w);
+  w = new THREE.Mesh(sg, wm); w.position.set(0, wh / 2, HW); grp.add(w);
+
+  const ew = HW - GW;
+  const eg = new THREE.BoxGeometry(0.5, wh, ew);
+  [[-HL, -(GW + ew / 2)], [-HL, GW + ew / 2], [HL, -(GW + ew / 2)], [HL, GW + ew / 2]].forEach(([ex, ez]) => {
+    const m = new THREE.Mesh(eg, wm); m.position.set(ex, wh / 2, ez); grp.add(m);
+  });
+
+  const gvh = CFG.goalVisH;
+  const bm = new THREE.MeshStandardMaterial({ color: 0x0055cc, roughness: 0.5, emissive: 0x002244, emissiveIntensity: 0.3 });
+  const om = new THREE.MeshStandardMaterial({ color: 0xcc5500, roughness: 0.5, emissive: 0x441100, emissiveIntensity: 0.3 });
+  function addGoal(sign, mat) {
+    const bx = sign * HL;
+    let g = new THREE.BoxGeometry(0.5, gvh, CFG.goalWidth);
+    let m = new THREE.Mesh(g, mat); m.position.set(bx - sign * GD, gvh / 2, 0); grp.add(m);
+    g = new THREE.BoxGeometry(GD, gvh, 0.5);
+    m = new THREE.Mesh(g, mat); m.position.set(bx - sign * GD / 2, gvh / 2, -GW); grp.add(m);
+    m = new THREE.Mesh(g.clone(), mat); m.position.set(bx - sign * GD / 2, gvh / 2, GW); grp.add(m);
+    g = new THREE.BoxGeometry(GD, 0.3, CFG.goalWidth);
+    m = new THREE.Mesh(g, mat); m.position.set(bx - sign * GD / 2, gvh, 0); grp.add(m);
+  }
+  addGoal(-1, bm); addGoal(1, om);
+
+  const padDefs = [
+    { px: -28, pz: 0, big: true }, { px: 28, pz: 0, big: true },
+    { px: -12, pz: -14, big: false }, { px: -12, pz: 14, big: false },
+    { px: 12, pz: -14, big: false }, { px: 12, pz: 14, big: false }
+  ];
+  const pads = [];
+  for (const pd of padDefs) {
+    const r = pd.big ? 2.2 : 1.4;
+    const col = pd.big ? 0xff8800 : 0xffcc00;
+    const pg = new THREE.CylinderGeometry(r, r, 0.12, 12);
+    const pm = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, transparent: true, opacity: 0.65 });
+    const pMesh = new THREE.Mesh(pg, pm);
+    pMesh.position.set(pd.px, 0.06, pd.pz); grp.add(pMesh);
+    pads.push({ mesh: pMesh, x: pd.px, z: pd.pz, r: r, big: pd.big, on: true, cd: 0, maxCd: pd.big ? 10 : 5, amt: pd.big ? 100 : 30 });
+  }
+  scene.add(grp); mArena = grp; mPads = pads;
+}
+
+function buildCar(color) {
+  const grp = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.4 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.7, 1.6), bodyMat);
+  body.position.y = 0.45; grp.add(body);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 1.25), new THREE.MeshStandardMaterial({ color: 0x1a1a22, roughness: 0.3 }));
+  cabin.position.set(-0.15, 1.0, 0); grp.add(cabin);
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 1.5), bodyMat);
+  spoiler.position.set(-1.5, 1.0, 0); grp.add(spoiler);
+  const wGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.18, 8);
+  const wMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+  [[1.05,0.22,0.82],[1.05,0.22,-0.82],[-1.05,0.22,0.82],[-1.05,0.22,-0.82]].forEach(wp => {
+    const wheel = new THREE.Mesh(wGeo, wMat); wheel.position.set(wp[0], wp[1], wp[2]); wheel.rotation.x = Math.PI / 2; grp.add(wheel);
+  });
+  scene.add(grp);
+  const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 2.2), new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }));
+  sMesh.rotation.x = -Math.PI / 2; sMesh.position.y = 0.02; scene.add(sMesh);
+  return { car: grp, shadow: sMesh };
+}
+
+function buildBall() {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 14, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }));
+  scene.add(mesh);
+  const sMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }));
+  sMesh.rotation.x = -Math.PI / 2; sMesh.position.y = 0.02; scene.add(sMesh);
+  return { ball: mesh, shadow: sMesh };
+}
+
+/* ==================================================================
+   SECTION 9 — SYNC DATA TO MESHES
+   ================================================================== */
+function syncMeshes() {
+  if (mPlayerCar) {
+    mPlayerCar.position.set(pl.x, pl.y, pl.z);
+    const pitch = pl.boosting ? -0.12 : (inp['KeyW'] ? -0.06 : inp['KeyS'] ? 0.08 : 0);
+    const roll = ((inp['KeyA'] ? 1 : 0) - (inp['KeyD'] ? 1 : 0)) * 0.15 * (pl.grounded ? 1 : 0.3);
+    mPlayerCar.rotation.set(pitch, pl.rot, roll);
+  }
+  if (mPlayerShad) {
+    mPlayerShad.position.set(pl.x, 0.02, pl.z);
+    const s = Math.max(0.3, 1 - pl.y / 10);
+    mPlayerShad.scale.set(s, s, s); mPlayerShad.material.opacity = s * 0.5;
+  }
+  if (mAICar) {
+    mAICar.position.set(ai.x, ai.y, ai.z);
+    /* AI mesh always has zero pitch and roll — upright stabilization */
+    mAICar.rotation.set(0, ai.rot, 0);
+  }
+  if (mAIShad) { mAIShad.position.set(ai.x, 0.02, ai.z); }
+  if (mBall) {
+    mBall.position.set(bl.x, bl.y, bl.z);
+    mBall.rotation.x += bl.spinX; mBall.rotation.z += bl.spinZ;
+  }
+  if (mBallShad) {
+    mBallShad.position.set(bl.x, 0.02, bl.z);
+    const s2 = Math.max(0.25, 1 - (bl.y - BR) / 12);
+    mBallShad.scale.set(s2, s2, s2); mBallShad.material.opacity = s2 * 0.45;
+  }
+}
+
+/* ==================================================================
+   SECTION 10 — RESET DATA
+   ================================================================== */
+function resetData() {
+  pl.x = -22; pl.y = 0; pl.z = 0; pl.vx = 0; pl.vy = 0; pl.vz = 0;
+  pl.rot = 0; pl.grounded = true; pl.jumps = 0; pl.boost = 100; pl.boosting = false;
+  ai.x = 22; ai.y = 0; ai.z = 0; ai.vx = 0; ai.vy = 0; ai.vz = 0;
+  ai.rot = Math.PI; ai.speed = 0; ai.grounded = true; ai.boost = 100; ai.boosting = false;
+  ai.tx = 0; ai.tz = 0; ai.reactT = 0; ai.stuckTimer = 0; ai.reverseTimer = 0;
+  bl.x = 0; bl.y = BR; bl.z = 0; bl.vx = 0; bl.vy = 0; bl.vz = 0; bl.spinX = 0; bl.spinZ = 0;
+  scoreBlue = 0; scoreOrange = 0; timer = CFG.matchSecs; goalCD = 1.5; useBallCam = true;
+  for (const pad of mPads) { pad.on = true; pad.cd = 0; pad.mesh.material.opacity = 0.65; pad.mesh.material.emissiveIntensity = 0.6; }
+  syncMeshes();
+}
+
+/* ==================================================================
+   SECTION 11 — MODE TRANSITIONS
+   ================================================================== */
+function enterNormalGame() {
+  if (state !== 'menu') return;
+  state = 'busy'; clearScene(); training = false;
+  for (const k in inp) inp[k] = false;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('howToPlay').style.display = 'none';
+  document.getElementById('gameUI').style.display = 'block';
+  document.getElementById('pauseMenu').style.display = 'none';
+  document.getElementById('matchEnd').style.display = 'none';
+  document.getElementById('replayIndicator').style.display = 'none';
+  document.getElementById('skipReplay').style.display = 'none';
+  document.getElementById('goalText').classList.remove('show');
+  buildArena();
+  const pc = buildCar(0x0066ff); mPlayerCar = pc.car; mPlayerShad = pc.shadow;
+  const ac = buildCar(0xff6600); mAICar = ac.car; mAIShad = ac.shadow;
+  mAICar.visible = true; mAIShad.visible = true;
+  const bb = buildBall(); mBall = bb.ball; mBallShad = bb.shadow;
+  resetData(); sfx.init(); sfx.startMusic(); state = 'playing';
+}
+
+function enterTrainingMode() {
+  if (state !== 'menu') return;
+  state = 'busy'; clearScene(); training = true;
+  for (const k in inp) inp[k] = false;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('howToPlay').style.display = 'none';
+  document.getElementById('gameUI').style.display = 'block';
+  document.getElementById('pauseMenu').style.display = 'none';
+  document.getElementById('matchEnd').style.display = 'none';
+  document.getElementById('replayIndicator').style.display = 'none';
+  document.getElementById('skipReplay').style.display = 'none';
+  document.getElementById('goalText').classList.remove('show');
+  buildArena();
+  const pc = buildCar(0x0066ff); mPlayerCar = pc.car; mPlayerShad = pc.shadow;
+  const ac = buildCar(0xff6600); mAICar = ac.car; mAIShad = ac.shadow;
+  mAICar.visible = false; mAIShad.visible = false;
+  const bb = buildBall(); mBall = bb.ball; mBallShad = bb.shadow;
+  resetData(); sfx.init(); sfx.startMusic(); state = 'playing';
+}
+
+function returnToMenu() {
+  state = 'busy'; clearScene();
+  pl.x = 0; pl.y = 0; pl.z = 0; pl.vx = 0; pl.vy = 0; pl.vz = 0; pl.rot = 0; pl.grounded = true; pl.jumps = 0; pl.boost = 100; pl.boosting = false;
+  ai.x = 0; ai.y = 0; ai.z = 0; ai.vx = 0; ai.vy = 0; ai.vz = 0; ai.rot = Math.PI; ai.speed = 0; ai.grounded = true; ai.boost = 100; ai.boosting = false;
+  ai.tx = 0; ai.tz = 0; ai.reactT = 0; ai.stuckTimer = 0; ai.reverseTimer = 0;
+  bl.x = 0; bl.y = BR; bl.z = 0; bl.vx = 0; bl.vy = 0; bl.vz = 0; bl.spinX = 0; bl.spinZ = 0;
+  scoreBlue = 0; scoreOrange = 0; timer = CFG.matchSecs; goalCD = 0; useBallCam = true;
+  for (const k in inp) inp[k] = false;
+  document.getElementById('gameUI').style.display = 'none';
+  document.getElementById('pauseMenu').style.display = 'none';
+  document.getElementById('matchEnd').style.display = 'none';
+  document.getElementById('replayIndicator').style.display = 'none';
+  document.getElementById('skipReplay').style.display = 'none';
+  document.getElementById('goalText').classList.remove('show');
+  document.getElementById('menu').style.display = 'flex';
+  buildArena();
+  const pc = buildCar(0x0066ff); mPlayerCar = pc.car; mPlayerShad = pc.shadow;
+  const ac = buildCar(0xff6600); mAICar = ac.car; mAIShad = ac.shadow;
+  const bb = buildBall(); mBall = bb.ball; mBallShad = bb.shadow;
+  resetData(); state = 'menu';
+}
+
+function restartMatch() {
+  state = 'busy'; clearScene();
+  for (const k in inp) inp[k] = false;
+  document.getElementById('pauseMenu').style.display = 'none';
+  document.getElementById('matchEnd').style.display = 'none';
+  document.getElementById('replayIndicator').style.display = 'none';
+  document.getElementById('skipReplay').style.display = 'none';
+  document.getElementById('goalText').classList.remove('show');
+  buildArena();
+  const pc = buildCar(0x0066ff); mPlayerCar = pc.car; mPlayerShad = pc.shadow;
+  const ac = buildCar(0xff6600); mAICar = ac.car; mAIShad = ac.shadow;
+  mAICar.visible = !training; mAIShad.visible = !training;
+  const bb = buildBall(); mBall = bb.ball; mBallShad = bb.shadow;
+  resetData(); state = 'playing';
+}
+
+/* ==================================================================
+   SECTION 12 — PLAYER PHYSICS
+   ================================================================== */
+function tickPlayer(dt) {
+  const fx = Math.cos(pl.rot);
+  const fz = -Math.sin(pl.rot);
+  const tMul = pl.grounded ? 1.0 : 0.4;
+  if (inp['KeyA']) pl.rot += CFG.carTurnSpd * tMul * dt;
+  if (inp['KeyD']) pl.rot -= CFG.carTurnSpd * tMul * dt;
+  let acc = 0;
+  if (inp['KeyW']) acc = CFG.carAccel;
+  if (inp['KeyS']) acc = -CFG.carBrake;
+  pl.boosting = !!(inp['Space'] && pl.boost > 0 && inp['KeyW']);
+  if (pl.boosting) { pl.boost = Math.max(0, pl.boost - CFG.boostDrain * dt); acc = CFG.carBoostAccel; }
+  else { pl.boost = Math.min(100, pl.boost + CFG.boostRegen * dt); }
+  if (pl.boosting && !wasBoosting) sfx.startBoost();
+  if (!pl.boosting && wasBoosting) sfx.stopBoost();
+  wasBoosting = pl.boosting;
+  const fwdSpd = pl.vx * fx + pl.vz * fz;
+  const maxS = pl.boosting ? CFG.carMaxBoostSpd : CFG.carMaxSpd;
+  if (acc > 0 && fwdSpd < maxS) { pl.vx += fx * acc * dt; pl.vz += fz * acc * dt; }
+  else if (acc < 0) { pl.vx += fx * acc * dt; pl.vz += fz * acc * dt; }
+  const drag = pl.grounded ? CFG.carGroundDrag : CFG.carAirDrag;
+  const d = Math.pow(drag, dt * 60);
+  pl.vx *= d; pl.vz *= d;
+  const spd = Math.sqrt(pl.vx * pl.vx + pl.vz * pl.vz);
+  if (spd > maxS) { const sc = maxS / spd; pl.vx *= sc; pl.vz *= sc; }
+  if (!pl.grounded) pl.vy += CFG.carGrav * dt;
+  if (inp['ShiftLeft'] || inp['ShiftRight']) {
+    if (pl.grounded && pl.jumps === 0) { pl.vy = CFG.jumpVel; pl.grounded = false; pl.jumps = 1; inp['ShiftLeft'] = false; inp['ShiftRight'] = false; sfx.jump(); }
+    else if (!pl.grounded && pl.jumps === 1) { pl.vy = CFG.dblJumpVel; pl.jumps = 2; inp['ShiftLeft'] = false; inp['ShiftRight'] = false; sfx.doubleJump(); }
+  }
+  pl.x += pl.vx * dt; pl.y += pl.vy * dt; pl.z += pl.vz * dt;
+  if (pl.y <= 0) { pl.y = 0; if (pl.vy < 0) pl.vy = 0; pl.grounded = true; pl.jumps = 0; }
+  else if (pl.y > 0.1) pl.grounded = false;
+  pl.x = Math.max(-HL + 1.2, Math.min(HL - 1.2, pl.x));
+  pl.z = Math.max(-HW + 1, Math.min(HW - 1, pl.z));
+  for (const pad of mPads) {
+    if (!pad.on) continue;
+    const dx = pl.x - pad.x; const dz = pl.z - pad.z;
+    if (dx * dx + dz * dz < pad.r * pad.r) {
+      pl.boost = Math.min(100, pl.boost + pad.amt);
+      pad.on = false; pad.cd = pad.maxCd; pad.mesh.material.opacity = 0.15; pad.mesh.material.emissiveIntensity = 0.1;
+    }
+  }
+}
+
+/* ==================================================================
+   NEW AI SYSTEM — ROCKET LEAGUE STYLE
+   ================================================================== */
+
+function tickAI(dt) {
+    if (training || !mAICar) return;
+
+    const d = CFG.ai[aiDiff];
+
+    /* =============================================================
+       PHASE A — UNSTUCK LOGIC
+       ============================================================= */
+    const nearWall =
+        ai.x > HL - 3 || ai.x < -HL + 3 ||
+        ai.z > HW - 3 || ai.z < -HW + 3;
+
+    const lowSpeed = ai.speed < 1.0;
+
+    if (ai.reverseTimer > 0) {
+        ai.reverseTimer -= dt;
+
+        const toX = ai.tx - ai.x;
+        const toZ = ai.tz - ai.z;
+        const desiredRot = Math.atan2(-toX, toZ);
+
+        let diff = desiredRot - ai.rot;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+
+        const factor = 1 - Math.exp(-d.turn * 1.5 * dt);
+        ai.rot += diff * factor;
+
+        const fX = Math.cos(ai.rot);
+        const fZ = -Math.sin(ai.rot);
+
+        ai.speed = Math.min(ai.speed + d.acc * 0.4 * dt, d.spd * 0.35);
+        ai.vx = -fX * ai.speed;
+        ai.vz = -fZ * ai.speed;
+
+        ai.x += ai.vx * dt;
+        ai.z += ai.vz * dt;
+
+        ai.vy = 0;
+        ai.y = 0;
+
+        ai.x = Math.max(-HL - GD + 1.5, Math.min(HL + GD - 1.5, ai.x));
+        ai.z = Math.max(-HW + 1.5, Math.min(HW - 1.5, ai.z));
+
+        return;
+    }
+
+    if (lowSpeed || nearWall) {
+        ai.stuckTimer += dt;
+        if (ai.stuckTimer > 1.5) {
+            ai.reverseTimer = 0.9;
+            ai.stuckTimer = 0;
+
+            const cx = 0, cz = 0;
+            const toCX = cx - ai.x;
+            const toCZ = cz - ai.z;
+            const cLen = Math.sqrt(toCX * toCX + toCZ * toCZ);
+
+            if (cLen > 0.1) {
+                ai.tx = ai.x + (toCX / cLen) * 18;
+                ai.tz = ai.z + (toCZ / cLen) * 18;
+            } else {
+                ai.tx = 0;
+                ai.tz = 0;
+            }
+
+            ai.tx = Math.max(-HL + 6, Math.min(HL - 6, ai.tx));
+            ai.tz = Math.max(-HW + 6, Math.min(HW - 6, ai.tz));
+            return;
+        }
+    } else {
+        ai.stuckTimer = Math.max(0, ai.stuckTimer - dt * 3);
+    }
+
+    /* =============================================================
+       PHASE B — TARGET SELECTION (BALL PREDICTION)
+       ============================================================= */
+    ai.reactT -= dt;
+    if (ai.reactT <= 0) {
+        ai.reactT = d.react;
+
+        const lead = 4; // Predict ball movement
+        const dx = (bl.x + bl.vx * lead) - ai.x;
+        const dz = (bl.z + bl.vz * lead) - ai.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+
+        if (dist < 16) {
+            const gx = -HL - bl.x;
+            const gz = 0 - bl.z;
+            const gLen = Math.sqrt(gx * gx + gz * gz);
+
+            if (gLen > 0.1) {
+                ai.tx = bl.x - (gx / gLen) * 4.5;
+                ai.tz = bl.z - (gz / gLen) * 4.5;
+            } else {
+                ai.tx = bl.x;
+                ai.tz = bl.z;
+            }
+        } else {
+            ai.tx = bl.x + bl.vx * lead;
+            ai.tz = bl.z + bl.vz * lead;
+        }
+
+        ai.tx += (Math.random() - 0.5) * d.noise * 0.5;
+        ai.tz += (Math.random() - 0.5) * d.noise * 0.5;
+    }
+
+    /* =============================================================
+       PHASE C — WALL AVOIDANCE (WEAK TARGET PUSH)
+       ============================================================= */
+    let adjTx = ai.tx;
+    let adjTz = ai.tz;
+
+    const wallZone = 9;
+    const pushStr = 1.0;
+
+    if (ai.z > HW - wallZone) adjTz -= (ai.z - (HW - wallZone)) * pushStr;
+    if (ai.z < -HW + wallZone) adjTz += ((-HW + wallZone) - ai.z) * pushStr;
+    if (ai.x > HL - wallZone) adjTx -= (ai.x - (HL - wallZone)) * pushStr;
+    if (ai.x < -HL + wallZone) adjTx += ((-HL + wallZone) - ai.x) * pushStr;
+
+    adjTx = Math.max(-HL + 5, Math.min(HL - 5, adjTx));
+    adjTz = Math.max(-HW + 5, Math.min(HW - 5, adjTz));
+
+    /* =============================================================
+       PHASE D — STEERING (TURN FIRST, MOVE SECOND)
+       ============================================================= */
+    const toX = adjTx - ai.x;
+    const toZ = adjTz - ai.z;
+    const toDist = Math.sqrt(toX * toX + toZ * toZ);
+
+    const desiredRot = Math.atan2(-toX, toZ);
+    let diff = desiredRot - ai.rot;
+
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+
+    const factor = 1 - Math.exp(-d.turn * 2.0 * dt);
+    ai.rot += diff * factor;
+
+    const angleDiff = Math.abs(diff);
+    if (angleDiff > 0.5) {
+        ai.speed *= 0.2;
+    }
+
+    /* =============================================================
+       PHASE E — SPEED CONTROL
+       ============================================================= */
+    const fwdX = Math.cos(ai.rot);
+    const fwdZ = -Math.sin(ai.rot);
+    const dot = fwdX * toX + fwdZ * toZ;
+    const facing = dot > 0;
+
+    if (toDist > 6) {
+        if (facing) ai.speed += d.acc * dt;
+        else ai.speed -= d.acc * 0.4 * dt;
+    } else if (toDist > 2.5) {
+        if (facing) ai.speed += d.acc * 0.25 * dt;
+        else ai.speed -= d.acc * 0.7 * dt;
+    } else {
+        ai.speed -= d.acc * 2.0 * dt;
+    }
+
+    ai.speed = Math.max(0, Math.min(d.spd, ai.speed));
+
+    /* =============================================================
+       PHASE F — BOOST
+       ============================================================= */
+    const distToBall = Math.sqrt((bl.x - ai.x) ** 2 + (bl.z - ai.z) ** 2);
+    ai.boosting = (distToBall > 20) && facing && (ai.boost > 15);
+
+    if (ai.boosting) {
+        ai.boost = Math.max(0, ai.boost - 28 * dt);
+        ai.speed = Math.min(ai.speed + d.bAcc * dt, d.bSpd);
+    } else {
+        ai.boost = Math.min(100, ai.boost + 7 * dt);
+    }
+
+    /* =============================================================
+       PHASE G — VELOCITY
+       ============================================================= */
+    const fX2 = Math.cos(ai.rot);
+    const fZ2 = -Math.sin(ai.rot);
+    ai.vx = fX2 * ai.speed;
+    ai.vz = fZ2 * ai.speed;
+
+    /* =============================================================
+       PHASE H — GROUND LOCK
+       ============================================================= */
+    ai.vy = 0;
+    ai.y = 0;
+
+    /* =============================================================
+       PHASE I — MOVE
+       ============================================================= */
+    ai.x += ai.vx * dt;
+    ai.z += ai.vz * dt;
+
+    /* =============================================================
+       PHASE J — ARENA BOUNDS
+       ============================================================= */
+    ai.x = Math.max(-HL - GD + 1.5, Math.min(HL + GD - 1.5, ai.x));
+    ai.z = Math.max(-HW + 1.5, Math.min(HW - 1.5, ai.z));
+
+    /* =============================================================
+       PHASE K — BOOST PAD PICKUP
+       ============================================================= */
+    for (const pad of mPads) {
+        if (!pad.on) continue;
+        const pdx = ai.x - pad.x;
+        const pdz = ai.z - pad.z;
+        if (pdx * pdx + pdz * pdz < pad.r * pad.r) {
+            ai.boost = Math.min(100, ai.boost + pad.amt);
+            pad.on = false;
+            pad.cd = pad.maxCd;
+            pad.mesh.material.opacity = 0.15;
+            pad.mesh.material.emissiveIntensity = 0.1;
+        }
+    }
+}
+
+/* ==================================================================
+   SECTION 14 — BALL PHYSICS
+   ================================================================== */
+function tickBall(dt) {
+  bl.vy += CFG.ballGrav * dt;
+  const dragY = (bl.y <= BR + 0.05) ? CFG.ballRollFric : CFG.ballAirDrag;
+  const dr = Math.pow(dragY, dt * 60);
+  bl.vx *= dr; bl.vy *= dr; bl.vz *= dr;
+  bl.x += bl.vx * dt; bl.y += bl.vy * dt; bl.z += bl.vz * dt;
+  if (bl.y < BR) { bl.y = BR; bl.vy = -bl.vy * CFG.ballBounceG; if (Math.abs(bl.vy) < 0.5) bl.vy = 0; }
+  if (bl.y > CFG.ceiling) { bl.y = CFG.ceiling; bl.vy = -Math.abs(bl.vy) * 0.3; }
+  ballWalls();
+  bl.spinX = bl.vz * 0.5 * dt;
+  bl.spinZ = -bl.vx * 0.5 * dt;
+}
+
+function ballWalls() {
+  if (bl.z - BR < -HW) { bl.z = -HW + BR; bl.vz = Math.abs(bl.vz) * CFG.ballBounceW; }
+  if (bl.z + BR > HW) { bl.z = HW - BR; bl.vz = -Math.abs(bl.vz) * CFG.ballBounceW; }
+  const inGoal = Math.abs(bl.z) < GW;
+  if (inGoal) {
+    if (bl.x - BR < -HL - GD) { bl.x = -HL - GD + BR; bl.vx = Math.abs(bl.vx) * CFG.ballBounceW; }
+    if (bl.x + BR > HL + GD) { bl.x = HL + GD - BR; bl.vx = -Math.abs(bl.vx) * CFG.ballBounceW; }
+    if (bl.x < -HL) {
+      if (bl.z - BR < -GW) { bl.z = -GW + BR; bl.vz = Math.abs(bl.vz) * CFG.ballBounceW; }
+      if (bl.z + BR > GW) { bl.z = GW - BR; bl.vz = -Math.abs(bl.vz) * CFG.ballBounceW; }
+    }
+    if (bl.x > HL) {
+      if (bl.z - BR < -GW) { bl.z = -GW + BR; bl.vz = Math.abs(bl.vz) * CFG.ballBounceW; }
+      if (bl.z + BR > GW) { bl.z = GW - BR; bl.vz = -Math.abs(bl.vz) * CFG.ballBounceW; }
+    }
+  } else {
+    if (bl.x - BR < -HL) { bl.x = -HL + BR; bl.vx = Math.abs(bl.vx) * CFG.ballBounceW; }
+    if (bl.x + BR > HL) { bl.x = HL - BR; bl.vx = -Math.abs(bl.vx) * CFG.ballBounceW; }
+  }
+}
+
+/* ==================================================================
+   SECTION 15 — CAR-BALL COLLISION
+   ================================================================== */
+function carBallHit(cx, cy, cz, cvx, cvy, cvz, cRot) {
+  const dx = cx - bl.x; const dy = cy - bl.y; const dz = cz - bl.z;
+  const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  const minD = CFG.carColR + BR;
+  if (dist < minD && dist > 0.01) {
+    const nx = dx / dist; const ny = dy / dist; const nz = dz / dist;
+    bl.x = cx - nx * (minD + 0.05); bl.y = cy - ny * (minD + 0.05); bl.z = cz - nz * (minD + 0.05);
+    const fx = Math.cos(cRot); const fz = -Math.sin(cRot);
+    const carSpd = Math.sqrt(cvx * cvx + cvz * cvz);
+    let hx = -nx + fx * 0.35; let hy = -ny + 0.15; let hz = -nz + fz * 0.35;
+    const hLen = Math.sqrt(hx * hx + hy * hy + hz * hz);
+    if (hLen > 0.01) { hx /= hLen; hy /= hLen; hz /= hLen; }
+    const power = Math.max(carSpd * 1.6, 4);
+    const oldVx = bl.vx, oldVy = bl.vy, oldVz = bl.vz;
+    bl.vx = hx * power; bl.vy = hy * power; bl.vz = hz * power;
+    bl.vx = bl.vx * 0.75 + oldVx * 0.25;
+    bl.vy = bl.vy * 0.75 + oldVy * 0.25;
+    bl.vz = bl.vz * 0.75 + oldVz * 0.25;
+    const bs = Math.sqrt(bl.vx * bl.vx + bl.vy * bl.vy + bl.vz * bl.vz);
+    if (bs > CFG.maxBallSpd) { const sc = CFG.maxBallSpd / bs; bl.vx *= sc; bl.vy *= sc; bl.vz *= sc; }
+    sfx.hitBall(Math.min(1, carSpd / 25));
+    return true;
+  }
+  return false;
+}
+
+/* ==================================================================
+   SECTION 16 — GOAL DETECTION & PARTICLES
+   ================================================================== */
+function checkGoals() {
+  if (goalCD > 0) return null;
+  if (bl.x < -HL && Math.abs(bl.z) < GW) return 'orange';
+  if (bl.x > HL && Math.abs(bl.z) < GW) return 'blue';
+  return null;
+}
+
+function spawnGoalParticles(color) {
+  for (let i = 0; i < 40; i++) {
+    const geo = new THREE.BoxGeometry(0.3, 0.3, 0.3);
+    const mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 1 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(bl.x, bl.y, bl.z); scene.add(mesh);
+    mParticles.push({
+      mesh: mesh,
+      vx: (Math.random() - 0.5) * 22, vy: Math.random() * 16 + 2, vz: (Math.random() - 0.5) * 22,
+      life: 1.2 + Math.random() * 0.8
+    });
+  }
+}
+
+function tickParticles(dt) {
+  for (let i = mParticles.length - 1; i >= 0; i--) {
+    const p = mParticles[i];
+    p.vy -= 18 * dt;
+    p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+    p.mesh.rotation.x += 5 * dt; p.mesh.rotation.z += 3 * dt;
+    p.life -= dt; p.mesh.material.opacity = Math.max(0, p.life / 2);
+    if (p.life <= 0) { disposeObj(p.mesh); mParticles.splice(i, 1); }
+  }
+}
+
+/* ==================================================================
+   SECTION 17 — REPLAY SYSTEM
+   ================================================================== */
+function recordFrame() {
+  const snap = {
+    bx: bl.x, by: bl.y, bz: bl.z,
+    bqx: mBall.quaternion.x, bqy: mBall.quaternion.y, bqz: mBall.quaternion.z, bqaw: mBall.quaternion.w,
+    px: pl.x, py: pl.y, pz: pl.z, pr: pl.rot,
+    ax: ai.x, ay: ai.y, az: ai.z, ar: ai.rot
+  };
+  rBuf[rWrite] = snap;
+  rWrite = (rWrite + 1) % RBUF;
+  if (rCount < RBUF) rCount++;
+}
+
+function startReplay() {
+  state = 'replay';
+  const count = Math.min(150, rCount);
+  rFrames = [];
+  for (let i = 0; i < count; i++) {
+    const idx = (rWrite - count + i + RBUF) % RBUF;
+    rFrames.push(rBuf[idx]);
+  }
+  rIdx = 0;
+  document.getElementById('replayIndicator').style.display = 'block';
+  document.getElementById('skipReplay').style.display = 'block';
+}
+
+function tickReplay(dt) {
+  if (!rFrames || rFrames.length === 0) { endReplay(); return; }
+  rIdx += 0.45 * dt * 60;
+  if (rIdx >= rFrames.length) { endReplay(); return; }
+  const f = rFrames[Math.floor(rIdx)];
+  if (mBall) { mBall.position.set(f.bx, f.by, f.bz); mBall.quaternion.set(f.bqx, f.bqy, f.bqz, f.bqaw); }
+  if (mPlayerCar) { mPlayerCar.position.set(f.px, f.py, f.pz); mPlayerCar.rotation.y = f.pr; }
+  if (mAICar && !training) { mAICar.position.set(f.ax, f.ay, f.az); mAICar.rotation.y = f.ar; }
+  if (mBallShad) mBallShad.position.set(f.bx, 0.02, f.bz);
+  if (mPlayerShad) mPlayerShad.position.set(f.px, 0.02, f.pz);
+  if (mAIShad && !training) mAIShad.position.set(f.ax, 0.02, f.az);
+  const camOff = new THREE.Vector3(-18, 10, 12);
+  const targetPos = new THREE.Vector3(f.bx, f.by, f.bz).add(camOff);
+  camera.position.lerp(targetPos, 4 * dt);
+  camTarget.lerp(new THREE.Vector3(f.bx, f.by, f.bz), 6 * dt);
+  camera.lookAt(camTarget);
+}
+
+function endReplay() {
+  rFrames = null;
+  document.getElementById('replayIndicator').style.display = 'none';
+  document.getElementById('skipReplay').style.display = 'none';
+  pl.x = -22; pl.y = 0; pl.z = 0; pl.vx = 0; pl.vy = 0; pl.vz = 0; pl.rot = 0; pl.grounded = true; pl.jumps = 0; pl.boost = 100; pl.boosting = false;
+  ai.x = 22; ai.y = 0; ai.z = 0; ai.vx = 0; ai.vy = 0; ai.vz = 0; ai.rot = Math.PI; ai.speed = 0; ai.grounded = true; ai.boost = 100; ai.boosting = false;
+  bl.x = 0; bl.y = BR; bl.z = 0; bl.vx = 0; bl.vy = 0; bl.vz = 0;
+  goalCD = 1.5;
+  for (const pad of mPads) { pad.on = true; pad.cd = 0; pad.mesh.material.opacity = 0.65; pad.mesh.material.emissiveIntensity = 0.6; }
+  syncMeshes();
+  state = 'playing';
+}
+
+function resetAfterGoalNoReplay() {
+  pl.x = -22; pl.y = 0; pl.z = 0; pl.vx = 0; pl.vy = 0; pl.vz = 0; pl.rot = 0; pl.grounded = true; pl.jumps = 0; pl.boost = 100; pl.boosting = false;
+  ai.x = 22; ai.y = 0; ai.z = 0; ai.vx = 0; ai.vy = 0; ai.vz = 0; ai.rot = Math.PI; ai.speed = 0; ai.grounded = true; ai.boost = 100; ai.boosting = false;
+  bl.x = 0; bl.y = BR; bl.z = 0; bl.vx = 0; bl.vy = 0; bl.vz = 0;
+  goalCD = 1.5;
+  for (const pad of mPads) { pad.on = true; pad.cd = 0; pad.mesh.material.opacity = 0.65; pad.mesh.material.emissiveIntensity = 0.6; }
+  syncMeshes();
+}
+
+/* ==================================================================
+   SECTION 18 — CAMERA
+   ================================================================== */
+function tickCamera(dt) {
+  const fx = Math.cos(pl.rot); const fz = -Math.sin(pl.rot);
+  const desiredX = pl.x - fx * 13; const desiredY = pl.y + 7; const desiredZ = pl.z - fz * 13;
+  camera.position.x += (desiredX - camera.position.x) * Math.min(1, 4.5 * dt);
+  camera.position.y += (desiredY - camera.position.y) * Math.min(1, 4.5 * dt);
+  camera.position.z += (desiredZ - camera.position.z) * Math.min(1, 4.5 * dt);
+  let lx, ly, lz;
+  if (useBallCam) { lx = bl.x; ly = bl.y; lz = bl.z; }
+  else { lx = pl.x + fx * 6; ly = pl.y + 1; lz = pl.z + fz * 6; }
+  camTarget.x += (lx - camTarget.x) * Math.min(1, 5 * dt);
+  camTarget.y += (ly - camTarget.y) * Math.min(1, 5 * dt);
+  camTarget.z += (lz - camTarget.z) * Math.min(1, 5 * dt);
+  camera.lookAt(camTarget);
+  camera.position.x = Math.max(-HL - 10, Math.min(HL + 10, camera.position.x));
+  camera.position.z = Math.max(-HW - 10, Math.min(HW - 10, camera.position.z));
+  camera.position.y = Math.max(2, Math.min(CFG.ceiling, camera.position.y));
+}
+
+/* ==================================================================
+   SECTION 19 — UI UPDATE
+   ================================================================== */
+function tickUI() {
+  if (training) { document.getElementById('uiTimer').textContent = 'TRAINING'; }
+  else { const m = Math.floor(Math.max(0, timer) / 60); const s = Math.floor(Math.max(0, timer) % 60); document.getElementById('uiTimer').textContent = m + ':' + String(s).padStart(2, '0'); }
+  document.getElementById('uiBlueScore').textContent = scoreBlue;
+  document.getElementById('uiOrangeScore').textContent = scoreOrange;
+  document.getElementById('boostBar').style.width = pl.boost + '%';
+  document.getElementById('uiDiff').textContent = training ? 'TRAINING' : 'AI: ' + aiDiff.toUpperCase();
+}
+
+function showGoalText(color) {
+  const el = document.getElementById('goalText');
+  el.style.color = color; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+
+/* ==================================================================
+   SECTION 20 — ESC HANDLER
+   ================================================================== */
+function onEsc() {
+  if (state === 'playing') { state = 'paused'; document.getElementById('pauseMenu').style.display = 'flex'; }
+  else if (state === 'paused') { state = 'playing'; document.getElementById('pauseMenu').style.display = 'none'; }
+}
+
+/* ==================================================================
+   SECTION 21 — MATCH END
+   ================================================================== */
+function endMatch() {
+  state = 'matchEnd';
+  const es = document.getElementById('endScore');
+  es.innerHTML = '<span style="color:#0088ff">' + scoreBlue + '</span> - <span style="color:#ff7700">' + scoreOrange + '</span>';
+  const er = document.getElementById('endResult');
+  if (scoreBlue > scoreOrange) { er.textContent = 'YOU WIN'; er.style.color = '#0088ff'; }
+  else if (scoreOrange > scoreBlue) { er.textContent = 'YOU LOSE'; er.style.color = '#ff7700'; }
+  else { er.textContent = 'DRAW'; er.style.color = '#aab'; }
+  document.getElementById('matchEnd').style.display = 'flex';
+}
+
+/* ==================================================================
+   SECTION 22 — BOOST PAD COOLDOWNS
+   ================================================================== */
+function tickPads(dt) {
+  for (const pad of mPads) {
+    if (!pad.on) { pad.cd -= dt; if (pad.cd <= 0) { pad.on = true; pad.mesh.material.opacity = 0.65; pad.mesh.material.emissiveIntensity = 0.6; } }
+  }
+}
+
+/* ==================================================================
+   SECTION 23 — MAIN GAME LOOP
+   ================================================================== */
+let lastT = 0;
+
+function loop(time) {
+  requestAnimationFrame(loop);
+  const rawDt = (time - lastT) / 1000;
+  lastT = time;
+  const dt = Math.min(rawDt, 0.05);
+
+  if (state === 'playing') {
+    if (!training) { timer -= dt; if (timer <= 0) { timer = 0; endMatch(); return; } }
+    if (goalCD > 0) goalCD -= dt;
+
+    tickPlayer(dt);
+    tickAI(dt);
+    tickBall(dt);
+    carBallHit(pl.x, pl.y, pl.z, pl.vx, pl.vy, pl.vz, pl.rot);
+    if (!training) carBallHit(ai.x, ai.y, ai.z, ai.vx, ai.vy, ai.vz, ai.rot);
+    tickPads(dt);
+    tickParticles(dt);
+    syncMeshes();
+    tickCamera(dt);
+    recordFrame();
+
+    const goal = checkGoals();
+    if (goal) {
+      if (goal === 'blue') { scoreBlue++; showGoalText('#0088ff'); }
+      else { scoreOrange++; showGoalText('#ff7700'); }
+      sfx.goal();
+      spawnGoalParticles(goal === 'blue' ? 0x0088ff : 0xff7700);
+      if (replayEnabled) { startReplay(); } else { resetAfterGoalNoReplay(); }
+    }
+    tickUI();
+  } else if (state === 'replay') {
+    tickParticles(dt);
+    tickReplay(dt);
+    tickUI();
+  } else if (state === 'menu' || state === 'busy') {
+    const t = time * 0.0003;
+    camera.position.set(Math.sin(t) * 30, 20, Math.cos(t) * 30);
+    camera.lookAt(0, 0, 0);
+  }
+
+  renderer.render(scene, camera);
+}
+
+/* ==================================================================
+   SECTION 24 — MENU EVENT WIRING
+   ================================================================== */
+document.getElementById('masterVol').addEventListener('input', (e) => sfx.setMaster(e.target.value / 100));
+document.getElementById('musicVol').addEventListener('input', (e) => sfx.setMusic(e.target.value / 100));
+document.getElementById('sfxVol').addEventListener('input', (e) => sfx.setSfx(e.target.value / 100));
+
+document.querySelectorAll('.diff-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    aiDiff = btn.dataset.diff;
+  });
+});
+
+document.getElementById('btnHelp').addEventListener('click', () => {
+  document.getElementById('howToPlay').style.display = 'flex';
+});
+document.getElementById('htpClose').addEventListener('click', () => {
+  document.getElementById('howToPlay').style.display = 'none';
+});
+
+document.getElementById('btnPlay').addEventListener('click', () => enterNormalGame());
+document.getElementById('btnTraining').addEventListener('click', () => enterTrainingMode());
+document.getElementById('btnResume').addEventListener('click', () => {
+  state = 'playing';
+  document.getElementById('pauseMenu').style.display = 'none';
+});
+document.getElementById('btnRestart').addEventListener('click', () => restartMatch());
+document.getElementById('btnQuit').addEventListener('click', () => returnToMenu());
+document.getElementById('endBtn').addEventListener('click', () => returnToMenu());
+document.getElementById('replayToggle').addEventListener('change', (e) => { replayEnabled = e.target.checked; });
+document.getElementById('skipReplay').addEventListener('click', () => { if (state === 'replay') endReplay(); });
+
+/* ==================================================================
+   SECTION 25 — BOOTSTRAP
+   ================================================================== */
+function bootstrap() {
+  buildArena();
+  const pc = buildCar(0x0066ff); mPlayerCar = pc.car; mPlayerShad = pc.shadow;
+  const ac = buildCar(0xff6600); mAICar = ac.car; mAIShad = ac.shadow;
+  const bb = buildBall(); mBall = bb.ball; mBallShad = bb.shadow;
+  resetData();
+  lastT = performance.now();
+  requestAnimationFrame(loop);
+}
+
+bootstrap();
+
+</script>
+</body>
+</html>
